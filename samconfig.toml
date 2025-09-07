@@ -1,0 +1,12 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "ystuda-dev"
+resolve_s3 = true
+s3_prefix = "ystuda-dev"
+region = "sa-east-1"
+profile = "ystuda-dev"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "CognitoUserPoolName=\"ystuda-dev\" CognitoUserPoolClientName=\"ystuda-dev-client\""
+image_repositories = []

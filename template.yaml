@@ -1,0 +1,203 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Exemplo de aplicacao serverless com Quarkus, GraalVM e multiplas funcoes Lambda
+  com autenticacao AWS Cognito
+
+Parameters:
+  CognitoUserPoolName:
+    Type: String
+    Default: QuarkusUserPool
+  CognitoUserPoolClientName:
+    Type: String
+    Default: QuarkusAppClient
+
+Globals:
+  Function:
+    Runtime: provided.al2023
+    Handler: io.quarkus.amazon.lambda.runtime.QuarkusStreamHandler::handleRequest
+    Architectures: [ x86_64 ]
+    MemorySize: 256
+    Timeout: 15
+    CodeUri: build/function.zip
+    Environment:
+      Variables:
+        DISABLE_SIGNAL_HANDLERS: "true"
+        USER_POOL_ID: !Ref CognitoUserPool
+        USER_POOL_CLIENT_ID: !Ref CognitoUserPoolClient
+        AWS_REGION_NAME: !Ref AWS::Region
+
+Resources:
+  MyApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Cors:
+        AllowMethods: "'DELETE,GET,HEAD,OPTIONS,PATCH,POST,PUT'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !GetAtt CognitoUserPool.Arn
+        AddDefaultAuthorizerToCorsPreflight: False
+
+  CognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Ref CognitoUserPoolName
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Schema:
+        - AttributeDataType: String
+          Name: email
+          Required: true
+          Mutable: true
+        - AttributeDataType: String
+          Name: name
+          Required: false
+          Mutable: true
+
+  CognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref CognitoUserPool
+      ClientName: !Ref CognitoUserPoolClientName
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+      PreventUserExistenceErrors: ENABLED
+      SupportedIdentityProviders:
+        - COGNITO
+
+  SignupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: signupHandler
+      Policies:
+        - AmazonCognitoPowerUser
+      Events:
+        PostSignup:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /auth/signup
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  LoginFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: loginHandler
+      Policies:
+        - AmazonCognitoPowerUser
+      Events:
+        PostLogin:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /auth/login
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  ConfirmUserFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: confirmUserHandler
+      Policies:
+        - AmazonCognitoPowerUser
+      Events:
+        PostConfirm:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /auth/confirm
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  GreetingsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: greetingsHandler
+      Events:
+        GetGreetings:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /greetings
+            Method: get
+
+  CardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: cardHandler
+      Events:
+        PostCard:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /card
+            Method: post
+
+  CalculatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: calculatorHandler
+      Events:
+        PostCalculate:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /calculator/sum
+            Method: post
+
+Outputs:
+  ApiUrl:
+    Description: "URL do endpoint da API para o ambiente de producao"
+    Value: !Sub "https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+
+  CognitoUserPoolId:
+    Description: "ID do User Pool do Cognito"
+    Value: !Ref CognitoUserPool
+    Export:
+      Name: !Sub "${AWS::StackName}-UserPoolId"
+
+  CognitoUserPoolClientId:
+    Description: "ID do Client do User Pool"
+    Value: !Ref CognitoUserPoolClient
+    Export:
+      Name: !Sub "${AWS::StackName}-UserPoolClientId"
+
+  AuthEndpoints:
+    Description: "Endpoints de autenticacao"
+    Value: !Sub |
+      Signup: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/auth/signup
+      Login: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/auth/login
+      Confirm: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/auth/confirm
