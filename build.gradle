@@ -17,6 +17,8 @@ dependencies {
     implementation 'io.quarkiverse.amazonservices:quarkus-amazon-cognito-user-pools'
     implementation 'software.amazon.awssdk:url-connection-client'
     implementation 'io.quarkus:quarkus-arc'
+    implementation 'io.quarkiverse.amazonservices:quarkus-amazon-dynamodb-enhanced'
+    implementation 'io.quarkus:quarkus-hibernate-validator'
     testImplementation 'io.quarkus:quarkus-junit5'
     testImplementation 'io.rest-assured:rest-assured'
 }

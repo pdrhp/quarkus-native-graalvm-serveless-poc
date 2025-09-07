@@ -7,17 +7,20 @@ Description: >
 Parameters:
   CognitoUserPoolName:
     Type: String
-    Default: QuarkusUserPool
+    Default: serveless-poc-dev-pool
   CognitoUserPoolClientName:
     Type: String
-    Default: QuarkusAppClient
+    Default: serveless-poc-dev-client
+  ProductsTableName:
+    Type: String
+    Default: products-table
 
 Globals:
   Function:
     Runtime: provided.al2023
     Handler: io.quarkus.amazon.lambda.runtime.QuarkusStreamHandler::handleRequest
     Architectures: [ x86_64 ]
-    MemorySize: 256
+    MemorySize: 128
     Timeout: 15
     CodeUri: build/function.zip
     Environment:
@@ -26,6 +29,7 @@ Globals:
         USER_POOL_ID: !Ref CognitoUserPool
         USER_POOL_CLIENT_ID: !Ref CognitoUserPoolClient
         AWS_REGION_NAME: !Ref AWS::Region
+        PRODUCTS_TABLE_NAME: !Ref ProductsTable
 
 Resources:
   MyApi:
@@ -42,6 +46,18 @@ Resources:
           CognitoAuthorizer:
             UserPoolArn: !GetAtt CognitoUserPool.Arn
         AddDefaultAuthorizerToCorsPreflight: False
+
+  ProductsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ProductsTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
 
   CognitoUserPool:
     Type: AWS::Cognito::UserPool
@@ -136,6 +152,57 @@ Resources:
             Auth:
               Authorizer: NONE
 
+  CreateProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: createProductHandler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ProductsTable
+      Events:
+        PostProduct:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /products
+            Method: post
+
+  GetProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: getProductHandler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProductsTable
+      Events:
+        GetProduct:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /products/{id}
+            Method: get
+
+  ListProductsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Environment:
+        Variables:
+          QUARKUS_LAMBDA_HANDLER: listProductsHandler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ProductsTable
+      Events:
+        ListProducts:
+          Type: Api
+          Properties:
+            RestApiId: !Ref MyApi
+            Path: /products
+            Method: get
+
   GreetingsFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -195,9 +262,20 @@ Outputs:
     Export:
       Name: !Sub "${AWS::StackName}-UserPoolClientId"
 
+  ProductsTableName:
+    Description: "Nome da tabela de produtos"
+    Value: !Ref ProductsTable
+
   AuthEndpoints:
     Description: "Endpoints de autenticacao"
     Value: !Sub |
       Signup: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/auth/signup
       Login: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/auth/login
       Confirm: https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/auth/confirm
+
+  ProductEndpoints:
+    Description: "Endpoints de produtos"
+    Value: !Sub |
+      Create: POST https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/products
+      Get: GET https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/products/{id}
+      List: GET https://${MyApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/products

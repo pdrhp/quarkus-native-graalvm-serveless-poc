@@ -8,7 +8,7 @@ public class SignupResponseDto {
     public String userSub;
     public String destination;
 
-    public SignupResponseDto() {} // Necessário para Jackson
+    public SignupResponseDto() {}
 
     public SignupResponseDto(String message, String userSub, String destination) {
         this.message = message;

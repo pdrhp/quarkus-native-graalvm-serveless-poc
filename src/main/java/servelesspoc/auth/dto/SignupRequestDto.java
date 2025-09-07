@@ -8,7 +8,6 @@ public class SignupRequestDto {
     private String password;
     private String name;
 
-    // Getters e Setters
     public String getEmail() {
         return email;
     }
