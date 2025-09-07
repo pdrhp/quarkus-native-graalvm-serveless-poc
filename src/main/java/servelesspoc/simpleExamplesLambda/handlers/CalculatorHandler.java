@@ -1,4 +1,4 @@
-package testCognito.handlers;
+package servelesspoc.simpleExamplesLambda.handlers;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
@@ -7,8 +7,8 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyResponseEvent
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
-import testCognito.models.CalculationRequest;
-import testCognito.models.CalculationResponse;
+import servelesspoc.simpleExamplesLambda.dto.CalculationRequest;
+import servelesspoc.simpleExamplesLambda.dto.CalculationResponse;
 
 import java.util.Map;
 

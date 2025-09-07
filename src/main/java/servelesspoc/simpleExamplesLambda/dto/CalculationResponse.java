@@ -1,4 +1,4 @@
-package testCognito.models;
+package servelesspoc.simpleExamplesLambda.dto;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
 

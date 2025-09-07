@@ -1,4 +1,4 @@
-package testCognito.configuration;
+package servelesspoc.auth.configuration;
 
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
@@ -14,5 +14,5 @@ import java.util.HashMap;
         SignUpResponse.class,
         AttributeType.class
 })
-public class ReflectionConfiguration {
+public class AuthReflectionConfiguration {
 }

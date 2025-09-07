@@ -1,4 +1,4 @@
-package testCognito.handlers;
+package servelesspoc.simpleExamplesLambda.handlers;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
