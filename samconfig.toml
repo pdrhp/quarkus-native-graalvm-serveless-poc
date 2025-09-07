@@ -1,0 +1,12 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "sam-serveless-poc"
+s3_bucket = "sam-serveless-poc-managed"
+s3_prefix = "sam-serveless-poc"
+region = "sa-east-1"
+profile = "ystuda-dev"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "CognitoUserPoolName=\"serveless-poc-dev-pool\" CognitoUserPoolClientName=\"serveless-poc-dev-client\" ProductsTableName=\"products-table\""
+image_repositories = []
